@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flight Booking - My Tickets</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-container">
+        <h2>✈️ Flight Booking System</h2>
+        <div class="nav-links">
+          <span class="user-info"
+            >Welcome, <strong id="userName"></strong
+          ></span>
+          <a href="dashboard.html" class="btn btn-secondary">Dashboard</a>
+          <a href="book-ticket.html" class="btn btn-secondary">Book Ticket</a>
+          <button id="logoutBtn" class="btn btn-outline">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="page-header">
+        <h1>My Tickets</h1>
+        <p>View and manage your flight bookings</p>
+      </div>
+
+      <div id="ticketsContainer" class="tickets-container">
+        <div class="empty-state">Loading your tickets...</div>
+      </div>
+    </div>
+
+    <script src="storage.js"></script>
+    <script src="auth.js"></script>
+    <script src="tickets.js"></script>
+    <script src="app.js"></script>
+    <script>
+      // My tickets page specific logic
+      if (!auth.isAuthenticated()) {
+        window.location.href = "index.html";
+      } else {
+        const user = auth.getCurrentUser();
+        document.getElementById("userName").textContent = user.name;
+      }
+
+      function loadMyTickets() {
+        const user = auth.getCurrentUser();
+        const tickets = ticketsManager.getTicketsByOwner(user.email);
+        const container = document.getElementById("ticketsContainer");
+
+        if (tickets.length === 0) {
+          container.innerHTML = `
+                    <div class="empty-state">
+                        <p>You haven't booked any tickets yet.</p>
+                        <a href="book-ticket.html" class="btn btn-primary">Book Your First Ticket</a>
+                    </div>
+                `;
+          return;
+        }
+
+        container.innerHTML = tickets
+          .sort((a, b) => new Date(b.bookingDate) - new Date(a.bookingDate))
+          .map(
+            (ticket) => `
+                    <div class="ticket-detail-card">
+                        <div class="ticket-detail-header">
+                            <div>
+                                <h3>Ticket #${ticket.id}</h3>
+                                <p class="ticket-route">🇫🇷 France → 🇪🇸 Spain</p>
+                            </div>
+                            <div class="ticket-status">
+                                <span class="status-badge ${ticket.status}">${
+              ticket.status
+            }</span>
+                                <span class="ticket-price-large">€${ticket.price.toFixed(
+                                  2
+                                )}</span>
+                            </div>
+                        </div>
+                        <div class="ticket-detail-body">
+                            <div class="detail-row">
+                                <div class="detail-item">
+                                    <label>Passenger Name</label>
+                                    <p>${ticket.passengerName}</p>
+                                </div>
+                                <div class="detail-item">
+                                    <label>Passenger Email</label>
+                                    <p>${ticket.passengerEmail}</p>
+                                </div>
+                            </div>
+                            <div class="detail-row">
+                                <div class="detail-item">
+                                    <label>Departure Date</label>
+                                    <p>${new Date(
+                                      ticket.departureDate
+                                    ).toLocaleDateString("en-US", {
+                                      weekday: "long",
+                                      year: "numeric",
+                                      month: "long",
+                                      day: "numeric",
+                                    })}</p>
+                                </div>
+                                <div class="detail-item">
+                                    <label>Flight Class</label>
+                                    <p class="class-badge ${
+                                      ticket.flightClass
+                                    }">${
+              ticket.flightClass.charAt(0).toUpperCase() +
+              ticket.flightClass.slice(1)
+            }</p>
+                                </div>
+                            </div>
+                            <div class="detail-row">
+                                <div class="detail-item">
+                                    <label>Booking Date</label>
+                                    <p>${new Date(
+                                      ticket.bookingDate
+                                    ).toLocaleDateString()}</p>
+                                </div>
+                                <div class="detail-item">
+                                    <label>Ticket ID</label>
+                                    <p class="ticket-id-display">${
+                                      ticket.id
+                                    }</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `
+          )
+          .join("");
+
+        // Add summary
+        const totalSpent = tickets.reduce(
+          (sum, ticket) => sum + ticket.price,
+          0
+        );
+        container.insertAdjacentHTML(
+          "afterbegin",
+          `
+                <div class="tickets-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Total Tickets:</span>
+                        <span class="summary-value">${tickets.length}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Total Spent:</span>
+                        <span class="summary-value">€${totalSpent.toFixed(
+                          2
+                        )}</span>
+                    </div>
+                </div>
+            `
+        );
+      }
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        auth.logout();
+        window.location.href = "index.html";
+      });
+
+      loadMyTickets();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flight Booking - Book Ticket</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="nav-container">
+        <h2>✈️ Flight Booking System</h2>
+        <div class="nav-links">
+          <span class="user-info"
+            >Welcome, <strong id="userName"></strong
+          ></span>
+          <a href="dashboard.html" class="btn btn-secondary">Dashboard</a>
+          <a href="my-tickets.html" class="btn btn-secondary">My Tickets</a>
+          <button id="logoutBtn" class="btn btn-outline">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="page-header">
+        <h1>Book Flight Ticket</h1>
+        <p>France → Spain</p>
+      </div>
+
+      <div class="booking-card">
+        <form id="bookingForm" class="booking-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="passengerName">Passenger Name</label>
+              <input
+                type="text"
+                id="passengerName"
+                name="passengerName"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="passengerEmail">Passenger Email</label>
+              <input
+                type="email"
+                id="passengerEmail"
+                name="passengerEmail"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="departureDate">Departure Date</label>
+              <input
+                type="date"
+                id="departureDate"
+                name="departureDate"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="flightClass">Flight Class</label>
+              <select id="flightClass" name="flightClass" required>
+                <option value="economy">Economy - €150</option>
+                <option value="business">Business - €350</option>
+                <option value="first">First Class - €600</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="numberOfTickets">Number of Tickets</label>
+            <input
+              type="number"
+              id="numberOfTickets"
+              name="numberOfTickets"
+              min="1"
+              max="10"
+              value="1"
+              required
+            />
+          </div>
+
+          <div class="price-summary">
+            <div class="price-row">
+              <span>Price per ticket:</span>
+              <span id="pricePerTicket">€150.00</span>
+            </div>
+            <div class="price-row">
+              <span>Number of tickets:</span>
+              <span id="ticketCount">1</span>
+            </div>
+            <div class="price-row total">
+              <span>Total Price:</span>
+              <span id="totalPrice">€150.00</span>
+            </div>
+          </div>
+
+          <div id="errorMessage" class="error-message"></div>
+          <div id="successMessage" class="success-message"></div>
+
+          <button type="submit" class="btn btn-primary btn-large">
+            Book Tickets
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script src="storage.js"></script>
+    <script src="auth.js"></script>
+    <script src="tickets.js"></script>
+    <script src="app.js"></script>
+    <script>
+      // Booking page specific logic
+      if (!auth.isAuthenticated()) {
+        window.location.href = "index.html";
+      } else {
+        const user = auth.getCurrentUser();
+        document.getElementById("userName").textContent = user.name;
+        document.getElementById("passengerEmail").value = user.email;
+      }
+
+      const priceMap = {
+        economy: 150,
+        business: 350,
+        first: 600,
+      };
+
+      function updatePrice() {
+        const flightClass = document.getElementById("flightClass").value;
+        const numberOfTickets =
+          parseInt(document.getElementById("numberOfTickets").value) || 1;
+        const pricePerTicket = priceMap[flightClass];
+        const totalPrice = pricePerTicket * numberOfTickets;
+
+        document.getElementById(
+          "pricePerTicket"
+        ).textContent = `€${pricePerTicket.toFixed(2)}`;
+        document.getElementById("ticketCount").textContent = numberOfTickets;
+        document.getElementById(
+          "totalPrice"
+        ).textContent = `€${totalPrice.toFixed(2)}`;
+      }
+
+      document
+        .getElementById("flightClass")
+        .addEventListener("change", updatePrice);
+      document
+        .getElementById("numberOfTickets")
+        .addEventListener("input", updatePrice);
+
+      // Set minimum date to today
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("departureDate").setAttribute("min", today);
+
+      document.getElementById("bookingForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const errorDiv = document.getElementById("errorMessage");
+        const successDiv = document.getElementById("successMessage");
+        errorDiv.textContent = "";
+        successDiv.textContent = "";
+
+        const formData = {
+          passengerName: document.getElementById("passengerName").value,
+          passengerEmail: document.getElementById("passengerEmail").value,
+          departureDate: document.getElementById("departureDate").value,
+          flightClass: document.getElementById("flightClass").value,
+          numberOfTickets: parseInt(
+            document.getElementById("numberOfTickets").value
+          ),
+        };
+
+        try {
+          const user = auth.getCurrentUser();
+          const tickets = ticketsManager.bookTickets(user.email, formData);
+          successDiv.textContent = `Successfully booked ${tickets.length} ticket(s)! Redirecting to your tickets...`;
+          setTimeout(() => {
+            window.location.href = "my-tickets.html";
+          }, 2000);
+        } catch (error) {
+          errorDiv.textContent = error.message;
+        }
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        auth.logout();
+        window.location.href = "index.html";
+      });
+
+      updatePrice();
+    </script>
+  </body>
+</html>
